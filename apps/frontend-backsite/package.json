@@ -1,0 +1,30 @@
+{
+  "name": "@backsite/frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "@backsite/shared": "workspace:*",
+    "@tanstack/react-query": "5.101.1",
+    "@tanstack/react-router": "1.170.16",
+    "@tanstack/react-table": "8.21.3",
+    "hono": "4.12.27",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@backsite/backend": "workspace:*",
+    "@tanstack/react-query-devtools": "5.101.1",
+    "@tanstack/react-router-devtools": "1.167.0",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.3",
+    "vite": "8.1.0"
+  }
+}

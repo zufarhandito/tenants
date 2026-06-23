@@ -1,0 +1,24 @@
+{
+  "name": "backsite",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun --filter '*' dev",
+    "dev:fe": "bun --filter '@backsite/frontend' dev",
+    "dev:be": "bun --filter '@backsite/backend' dev",
+    "build": "bun --filter '*' build",
+    "typecheck": "bun --filter '*' typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.1",
+    "@typescript/native-preview": "7.0.0-dev.20260623.1",
+    "@types/bun": "latest"
+  }
+}
