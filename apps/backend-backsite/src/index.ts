@@ -1,8 +1,10 @@
 import type { User } from '@backsite/shared'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { auth } from './auth'
 
 const PORT = Number(process.env.PORT ?? 3000)
+const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5173'
 
 const users: User[] = [
   { id: 1, name: 'Ada Lovelace', email: 'ada@backsite.dev', role: 'admin' },
@@ -13,7 +15,18 @@ const users: User[] = [
 
 const app = new Hono()
 
-app.use('*', cors())
+// CORS must allow credentials so the session cookie flows from the Vite dev server.
+app.use(
+  '*',
+  cors({
+    origin: FRONTEND_URL,
+    credentials: true,
+  }),
+)
+
+// Better Auth owns every /api/auth/* route (sign-in, sign-up, OAuth callback, session…).
+// Kept outside the RPC chain below so it doesn't affect `AppType`.
+app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 
 /**
  * Route chain is assigned so its inferred type can be exported for RPC.
@@ -22,8 +35,19 @@ app.use('*', cors())
  */
 const routes = app
   .get('/health', (c) => c.json({ status: 'ok' as const }))
-  .get('/users', (c) => c.json(users))
-  .get('/users/:id', (c) => {
+  .get('/users', async (c) => {
+    // Protected: requires a valid Better Auth session.
+    const session = await auth.api.getSession({ headers: c.req.raw.headers })
+    if (!session) {
+      return c.json({ error: 'Unauthorized' }, 401)
+    }
+    return c.json(users)
+  })
+  .get('/users/:id', async (c) => {
+    const session = await auth.api.getSession({ headers: c.req.raw.headers })
+    if (!session) {
+      return c.json({ error: 'Unauthorized' }, 401)
+    }
     const id = Number(c.req.param('id'))
     const user = users.find((u) => u.id === id)
     if (!user) {

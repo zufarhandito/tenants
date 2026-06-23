@@ -13,6 +13,11 @@
   },
   "dependencies": {
     "@backsite/shared": "workspace:*",
-    "hono": "4.12.27"
+    "better-auth": "^1.6.20",
+    "hono": "4.12.27",
+    "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.20.0"
   }
 }
