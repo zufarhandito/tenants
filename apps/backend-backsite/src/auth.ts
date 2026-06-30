@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { Pool } from 'pg'
+import { trustedOrigins } from './origins'
 
 const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
@@ -22,8 +23,8 @@ export const auth = betterAuth({
         },
       }
     : {},
-  // Allow the Vite dev server to call the auth API with credentials.
-  trustedOrigins: [process.env.FRONTEND_URL ?? 'http://localhost:5173'],
+  // Allow both the admin (5173) and POS (5174) dev servers to call the auth API.
+  trustedOrigins,
 })
 
 export type Session = typeof auth.$Infer.Session

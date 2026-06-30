@@ -46,6 +46,29 @@
         "vite": "8.1.0",
       },
     },
+    "apps/frontend-pos": {
+      "name": "@backsite/pos",
+      "version": "0.0.0",
+      "dependencies": {
+        "@backsite/shared": "workspace:*",
+        "@tanstack/react-query": "5.101.1",
+        "@tanstack/react-router": "1.170.16",
+        "@tanstack/react-table": "8.21.3",
+        "better-auth": "^1.6.20",
+        "hono": "4.12.27",
+        "react": "19.2.7",
+        "react-dom": "19.2.7",
+      },
+      "devDependencies": {
+        "@backsite/backend": "workspace:*",
+        "@tanstack/react-query-devtools": "5.101.1",
+        "@tanstack/react-router-devtools": "1.167.0",
+        "@types/react": "19.2.17",
+        "@types/react-dom": "19.2.3",
+        "@vitejs/plugin-react": "6.0.3",
+        "vite": "8.1.0",
+      },
+    },
     "packages/shared": {
       "name": "@backsite/shared",
       "version": "0.0.0",
@@ -55,6 +78,8 @@
     "@backsite/backend": ["@backsite/backend@workspace:apps/backend-backsite"],
 
     "@backsite/frontend": ["@backsite/frontend@workspace:apps/frontend-backsite"],
+
+    "@backsite/pos": ["@backsite/pos@workspace:apps/frontend-pos"],
 
     "@backsite/shared": ["@backsite/shared@workspace:packages/shared"],
 

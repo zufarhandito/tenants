@@ -1,0 +1,254 @@
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    sans-serif;
+  color: #1a1a1a;
+  background: #fafafa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+nav a {
+  text-decoration: none;
+  color: #555;
+  font-weight: 500;
+}
+
+nav a.active {
+  color: #16a34a;
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+.nav-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #16a34a;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Auth card */
+.auth-card {
+  max-width: 360px;
+  margin: 2rem auto;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #444;
+}
+
+.auth-form input {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.btn-primary {
+  margin-top: 0.25rem;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-google {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auth-divider {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  margin: 1rem 0;
+}
+
+.auth-error {
+  color: #b91c1c;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.auth-switch {
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+  color: #555;
+  text-align: center;
+}
+
+/* POS register */
+.pos-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.pos-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.pos-product {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pos-product:hover {
+  border-color: #16a34a;
+}
+
+.pos-product-name {
+  font-weight: 600;
+}
+
+.pos-product-cat {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.pos-product-price {
+  margin-top: 0.25rem;
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.pos-cart {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.pos-cart h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.pos-empty {
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
+.pos-lines {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pos-line {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.pos-line-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pos-line-qty button {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #f9fafb;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.pos-line-sub {
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.75rem 0;
+  margin-bottom: 0.5rem;
+  border-top: 1px solid #ececec;
+  font-size: 1.05rem;
+}
+
+.pos-cart .btn-primary {
+  width: 100%;
+}

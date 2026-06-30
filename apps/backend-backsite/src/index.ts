@@ -2,9 +2,9 @@ import type { User } from '@backsite/shared'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { auth } from './auth'
+import { trustedOrigins } from './origins'
 
 const PORT = Number(process.env.PORT ?? 3000)
-const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5173'
 
 const users: User[] = [
   { id: 1, name: 'Ada Lovelace', email: 'ada@backsite.dev', role: 'admin' },
@@ -15,11 +15,12 @@ const users: User[] = [
 
 const app = new Hono()
 
-// CORS must allow credentials so the session cookie flows from the Vite dev server.
+// CORS must allow credentials so the session cookie flows from the Vite dev servers
+// (admin on :5173 and POS on :5174). `origin` accepts the allow-list array.
 app.use(
   '*',
   cors({
-    origin: FRONTEND_URL,
+    origin: trustedOrigins,
     credentials: true,
   }),
 )
