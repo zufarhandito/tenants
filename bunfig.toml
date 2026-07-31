@@ -1,0 +1,6 @@
+[install]
+# React Native / Metro resolve poorly through bun's isolated symlink store, and
+# its `.bun/<pkg>@<ver>+<hash>/node_modules/` prefix pushes deep packages
+# (expo-modules-autolinking, @react-native/debugger-frontend) past Windows'
+# 260-char MAX_PATH, which truncates them on extract.
+linker = "hoisted"
