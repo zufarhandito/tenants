@@ -9,6 +9,8 @@ type ProductCardProps = {
   product: Product;
   /** Quantity already in the basket, if any. */
   inCart?: number;
+  /** Measured by the grid so rows fill their row exactly. */
+  width?: number;
   onPress: (product: Product) => void;
   onLongPress: (product: Product) => void;
 };
@@ -16,6 +18,7 @@ type ProductCardProps = {
 export function ProductCard({
   product,
   inCart,
+  width,
   onPress,
   onLongPress,
 }: ProductCardProps) {
@@ -28,7 +31,8 @@ export function ProductCard({
       onLongPress={() => onLongPress(product)}
       accessibilityRole="button"
       accessibilityLabel={product.name}
-      className={`w-44 gap-3 rounded-xl border bg-card p-3 active:bg-secondary ${
+      style={width ? { width } : undefined}
+      className={`gap-3 rounded-xl border bg-card p-3 active:bg-secondary ${
         inCart ? 'border-foreground' : 'border-border'
       } ${soldOut ? 'opacity-50' : ''}`}>
       <View className="h-20 items-center justify-center rounded-lg bg-secondary">

@@ -28,11 +28,28 @@ import {
 type Filter = ProductCategory | 'Semua';
 const FILTERS: Filter[] = ['Semua', ...CATEGORIES];
 
+/** Matches the `gap-4` between cards. */
+const GRID_GAP = 16;
+/** Cards never get narrower than this; it sets how many columns fit. */
+const MIN_CARD_WIDTH = 200;
+
 export default function OrderScreen() {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('Semua');
   const [detail, setDetail] = useState<Product | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
+
+  // Cards are sized from the measured grid width so each row fills exactly,
+  // instead of a fixed width that leaves a dead column on the right.
+  const columns = Math.max(
+    1,
+    Math.floor((gridWidth + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))
+  );
+  const cardWidth =
+    gridWidth > 0
+      ? (gridWidth - GRID_GAP * (columns - 1)) / columns
+      : undefined;
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -131,18 +148,25 @@ export default function OrderScreen() {
               </Text>
             </View>
           ) : (
-            <View className="flex-row flex-wrap gap-4 px-5 pb-8">
-              {visible.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  inCart={
-                    lines.find((line) => line.productId === product.id)?.qty
-                  }
-                  onPress={quickAdd}
-                  onLongPress={setDetail}
-                />
-              ))}
+            <View className="px-5 pb-8">
+              <View
+                onLayout={(event) =>
+                  setGridWidth(event.nativeEvent.layout.width)
+                }
+                className="flex-row flex-wrap gap-4">
+                {visible.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    width={cardWidth}
+                    inCart={
+                      lines.find((line) => line.productId === product.id)?.qty
+                    }
+                    onPress={quickAdd}
+                    onLongPress={setDetail}
+                  />
+                ))}
+              </View>
             </View>
           )}
         </ScrollView>
