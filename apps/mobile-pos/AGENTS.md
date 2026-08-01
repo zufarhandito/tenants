@@ -29,6 +29,21 @@ This app uses **gluestack-ui v5** on **NativeWind v5 + Tailwind CSS v4**. Style 
   expect, rather than the skill's `inlineVariables: false` / `globalClassNamePolyfill: false`.
 - All other Expo skills (routing, data fetching, EAS, dev client, upgrades) are unaffected.
 
+## Known issue: react-native-css crash
+
+`react-native-css` (`native/styles/index.js:372`) does `path.split('.')` on every
+value in a `styled()` config's `nativeStyleMapping`. Two consequences:
+
+1. **Mapping values must be prop-name strings, never `true`.** A bare `true` throws
+   "undefined is not a function" at render. `badge` and `spinner` were vendored with
+   `true` and are fixed to explicit strings.
+2. **`src/components/product-modal.tsx` uses inline styles, not `className`.** Every
+   styled component rendered in that dialog crashed with the same error, including
+   plain RN `Pressable` with a `className`, and it reproduced on a cold start. Root
+   cause is not yet identified. The dialog therefore hardcodes the light-theme token
+   values, so **it does not follow dark mode**. Revisit when NativeWind v5 /
+   react-native-css leave preview.
+
 ## Adding components
 
 The `gluestack-ui` CLI **does not work in this repo**. `detectProjectType` misreads the app

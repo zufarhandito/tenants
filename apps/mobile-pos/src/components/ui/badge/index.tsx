@@ -102,12 +102,14 @@ type IBadgeIconProps = React.ComponentPropsWithoutRef<typeof PrimitiveIcon> &
 const StyledUIIcon = styled(UIIcon as typeof PrimitiveIcon, {
   className: {
     target: 'style',
+    // Values must be prop-name strings: react-native-css calls .split('.') on
+    // each one, so a bare `true` throws at render time.
     nativeStyleMapping: {
-      height: true,
-      width: true,
-      fill: true,
+      height: 'height',
+      width: 'width',
+      fill: 'fill',
       color: 'classNameColor',
-      stroke: true,
+      stroke: 'stroke',
     },
   },
 });

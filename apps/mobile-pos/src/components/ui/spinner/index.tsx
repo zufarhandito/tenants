@@ -6,7 +6,8 @@ import { styled } from 'nativewind';
 
 
 const StyledActivityIndicator = styled(ActivityIndicator, {
-  className: { target: 'style', nativeStyleMapping: { color: true } },
+  // Prop-name string, not `true`: react-native-css calls .split('.') on it.
+  className: { target: 'style', nativeStyleMapping: { color: 'color' } },
 });
 const spinnerStyle = tva({});
 
