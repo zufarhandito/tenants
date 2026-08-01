@@ -36,13 +36,27 @@ bun run dev:fe     # frontend only -> http://localhost:5173
 ## Quality
 
 ```bash
-bun run typecheck  # tsgo (TypeScript 7 native preview) across the workspace
+bun run typecheck  # tsc (TypeScript 7, native/Go) across the workspace
 bun run lint       # Biome
 bun run format     # Biome formatter
 ```
 
 ## TypeScript 7 (native / Go) note
 
-Type-checking uses `tsgo` from `@typescript/native-preview`. To make VS Code use it
-too, set `"typescript.experimental.useTsgo": true` and install the
-**TypeScript (Native Preview)** extension.
+The workspace is on stable `typescript@7`, whose `tsc` is the native Go compiler.
+The `@typescript/native-preview` package and its `tsgo` binary are no longer used —
+they were the pre-release channel and are being phased out upstream.
+
+Two things to know:
+
+- `baseUrl` was removed in TS 7. Use `paths` alone; entries resolve relative to the
+  `tsconfig.json` that declares them.
+- TS 7.0 ships without a programmatic API (planned for 7.1), so tooling that hooks
+  the compiler API — typescript-eslint, and embedded-TS workflows like Vue, Svelte,
+  Astro, MDX, and Angular templates — still needs TS 6. None of that applies to this
+  workspace today (Biome handles linting, and all apps are plain `.ts`/`.tsx`). If a
+  tool ever does need it, install the compat package side by side:
+
+  ```bash
+  bun add -d @typescript/typescript6   # provides a `tsc6` binary
+  ```
