@@ -1,54 +1,38 @@
-import { type CartLine, cartTotal, formatIDR, type Product } from '@backsite/shared'
+import { formatIDR } from '@backsite/shared'
 import { Navigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { useSession } from '../lib/auth-client'
-
-// Static catalog for now — swap for a backend RPC route (e.g. client.products.$get()) later.
-const CATALOG: Product[] = [
-  { id: 1, name: 'Espresso', price: 18000, category: 'Coffee' },
-  { id: 2, name: 'Cappuccino', price: 28000, category: 'Coffee' },
-  { id: 3, name: 'Caffe Latte', price: 30000, category: 'Coffee' },
-  { id: 4, name: 'Matcha Latte', price: 32000, category: 'Non-coffee' },
-  { id: 5, name: 'Croissant', price: 25000, category: 'Pastry' },
-  { id: 6, name: 'Chocolate Muffin', price: 22000, category: 'Pastry' },
-]
+import {
+  addProductAtom,
+  catalogAtom,
+  changeQuantityAtom,
+  clearOrderAtom,
+  isOrderEmptyAtom,
+  lineSubtotal,
+  orderLinesAtom,
+  orderSummary,
+  orderTotalAtom,
+} from '../modules/order'
 
 function Register() {
-  const [lines, setLines] = useState<CartLine[]>([])
+  const catalog = useAtomValue(catalogAtom)
+  const lines = useAtomValue(orderLinesAtom)
+  const total = useAtomValue(orderTotalAtom)
+  const isEmpty = useAtomValue(isOrderEmptyAtom)
 
-  const total = useMemo(() => cartTotal(lines), [lines])
-
-  function addProduct(product: Product) {
-    setLines((prev) => {
-      const existing = prev.find((line) => line.product.id === product.id)
-      if (existing) {
-        return prev.map((line) =>
-          line.product.id === product.id ? { ...line, quantity: line.quantity + 1 } : line,
-        )
-      }
-      return [...prev, { product, quantity: 1 }]
-    })
-  }
-
-  function changeQty(productId: number, delta: number) {
-    setLines((prev) =>
-      prev
-        .map((line) =>
-          line.product.id === productId ? { ...line, quantity: line.quantity + delta } : line,
-        )
-        .filter((line) => line.quantity > 0),
-    )
-  }
+  const addProduct = useSetAtom(addProductAtom)
+  const changeQty = useSetAtom(changeQuantityAtom)
+  const clearOrder = useSetAtom(clearOrderAtom)
 
   function charge() {
-    alert(`Charged ${formatIDR(total)} for ${lines.length} item(s). (demo)`)
-    setLines([])
+    alert(orderSummary(lines))
+    clearOrder()
   }
 
   return (
     <div className="pos-layout">
       <section className="pos-catalog">
-        {CATALOG.map((product) => (
+        {catalog.map((product) => (
           <button
             key={product.id}
             type="button"
@@ -64,7 +48,7 @@ function Register() {
 
       <aside className="pos-cart">
         <h2>Cart</h2>
-        {lines.length === 0 ? (
+        {isEmpty ? (
           <p className="pos-empty">No items yet — tap a product to add.</p>
         ) : (
           <ul className="pos-lines">
@@ -80,9 +64,7 @@ function Register() {
                     +
                   </button>
                 </span>
-                <span className="pos-line-sub">
-                  {formatIDR(line.product.price * line.quantity)}
-                </span>
+                <span className="pos-line-sub">{formatIDR(lineSubtotal(line))}</span>
               </li>
             ))}
           </ul>
@@ -92,12 +74,7 @@ function Register() {
           <span>Total</span>
           <strong>{formatIDR(total)}</strong>
         </div>
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={lines.length === 0}
-          onClick={charge}
-        >
+        <button type="button" className="btn-primary" disabled={isEmpty} onClick={charge}>
           Charge
         </button>
       </aside>
