@@ -28,10 +28,33 @@ bun install
 ## Develop
 
 ```bash
-bun run dev        # runs backend + frontend together
-bun run dev:be     # backend only  -> http://localhost:3000
-bun run dev:fe     # frontend only -> http://localhost:5173
+bun run dev        # backend + web frontends together
+bun run dev:be     # backend only   -> http://localhost:3000
+bun run dev:fe     # backsite only  -> http://localhost:5173
+bun run dev:pos    # pos only       -> http://localhost:5174
 ```
+
+### Mobile (Expo, `apps/mobile-pos`)
+
+Mobile is deliberately **not** part of `bun run dev` — it needs an emulator and an
+interactive Metro session, so it is opt-in:
+
+```bash
+bun run dev:mobile          # expo start (dev client); press `a` for Android
+bun run dev:mobile:android  # expo run:android — rebuild + install the native app
+```
+
+This app uses a **development build** (`expo-dev-client` + a prebuilt `android/`), so
+**Expo Go will not work**. Use `dev:mobile:android` on a fresh emulator or after any
+native change (new native dep, `app.json` plugin edit, wiped emulator data);
+`dev:mobile` is enough for JS/TS-only changes.
+
+Start the emulator first, e.g. `emulator -avd Pixel_Tablet`. Note that AVD discovery
+needs `ANDROID_AVD_HOME` — the emulator does **not** honour `ANDROID_USER_HOME` for
+this, so if `emulator -list-avds` comes back empty, that variable is the reason.
+
+These two scripts use `cd … && bun run …` rather than `bun --filter`, because
+`--filter` buffers and prefixes output, which breaks Metro's interactive keypress UI.
 
 ## Quality
 

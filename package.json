@@ -11,6 +11,8 @@
     "dev:fe": "bun --filter '@backsite/frontend' dev",
     "dev:pos": "bun --filter '@backsite/pos' dev",
     "dev:be": "bun --filter '@backsite/backend' dev",
+    "dev:mobile": "cd apps/mobile-pos && bun run start",
+    "dev:mobile:android": "cd apps/mobile-pos && bun run android",
     "build": "bun --filter '*' build",
     "typecheck": "bun --filter '*' typecheck",
     "lint": "biome check .",
