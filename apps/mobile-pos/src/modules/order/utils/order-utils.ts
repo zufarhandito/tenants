@@ -1,4 +1,12 @@
-import type { Product, Unit } from '@/data/products';
+/**
+ * Pure order logic — moved here from `src/lib/cart.ts`.
+ *
+ * Nothing in this file imports React or jotai: data in, data out. The atoms in
+ * `../state/order-atoms.ts` stay thin because every rule lives here, and these
+ * functions can be exercised without rendering anything.
+ */
+import type { Product, ProductCategory, Unit } from '@/data/products';
+import { stepFor } from '@/data/products';
 
 export type Discount = { type: 'amount' | 'percent'; value: number };
 
@@ -21,6 +29,9 @@ export type CartTotals = {
   discountTotal: number;
   total: number;
 };
+
+/** Category filter, plus the "no filter" option shown first in the chip row. */
+export type OrderFilter = ProductCategory | 'Semua';
 
 export function lineFromProduct(product: Product, qty: number): CartLine {
   return {
@@ -110,4 +121,63 @@ export function removeLine(lines: CartLine[], productId: string): CartLine[] {
 /** Keeps weighed quantities free of floating-point dust (0.1 + 0.2 etc). */
 export function roundQty(qty: number): number {
   return Number(qty.toFixed(3));
+}
+
+/** The basket line for a product, or `undefined` when it is not in the basket. */
+export function findLine(
+  lines: CartLine[],
+  productId: string
+): CartLine | undefined {
+  return lines.find((line) => line.productId === productId);
+}
+
+/** Quantity already in the basket — `undefined` reads as "not in the basket". */
+export function lineQty(
+  lines: CartLine[],
+  productId: string
+): number | undefined {
+  return findLine(lines, productId)?.qty;
+}
+
+/** One tap adds a whole piece, or one weighing step for goods sold by weight. */
+export function quickAddQty(product: Product): number {
+  return stepFor(product.unit);
+}
+
+/**
+ * The modal's save: set the quantity when the product is already in the basket,
+ * otherwise add it, then apply the discount either way.
+ */
+export function upsertLine(
+  lines: CartLine[],
+  product: Product,
+  qty: number,
+  discount: Discount | undefined
+): CartLine[] {
+  const withLine = findLine(lines, product.id)
+    ? setLineQty(lines, product.id, qty)
+    : addLine(lines, product, qty);
+  return setLineDiscount(withLine, product.id, discount);
+}
+
+/** Shallow id-list equality, so a re-derived list of the same ids compares equal. */
+export function sameIds(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+/** Catalogue search — matches on product name or barcode, then category. */
+export function filterProducts(
+  products: Product[],
+  query: string,
+  filter: OrderFilter
+): Product[] {
+  const needle = query.trim().toLowerCase();
+  return products.filter((product) => {
+    const matchesFilter = filter === 'Semua' || product.category === filter;
+    const matchesQuery =
+      needle === '' ||
+      product.name.toLowerCase().includes(needle) ||
+      product.barcode.includes(needle);
+    return matchesFilter && matchesQuery;
+  });
 }

@@ -1,4 +1,6 @@
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react-native';
+import { memo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Button, ButtonText } from '@/components/ui/button';
@@ -9,19 +11,16 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { formatQty, formatRupiah, stepFor } from '@/data/products';
 import {
-  cartTotals,
-  lineDiscount,
-  lineGross,
-  type CartLine,
-} from '@/lib/cart';
-
-type CartPanelProps = {
-  lines: CartLine[];
-  onChangeQty: (productId: string, qty: number) => void;
-  onRemove: (productId: string) => void;
-  onClear: () => void;
-  onEditLine: (line: CartLine) => void;
-};
+  clearOrderAtom,
+  editLineAtom,
+  isOrderEmptyAtom,
+  lineAtomFamily,
+  orderLineIdsAtom,
+  orderTotalsAtom,
+  removeLineAtom,
+  setLineQtyAtom,
+} from '../state/order-atoms';
+import { lineDiscount, lineGross } from '../utils/order-utils';
 
 function StepperButton({
   icon,
@@ -43,23 +42,24 @@ function StepperButton({
   );
 }
 
-function CartRow({
-  line,
-  onChangeQty,
-  onRemove,
-  onEditLine,
-}: {
-  line: CartLine;
-  onChangeQty: (productId: string, qty: number) => void;
-  onRemove: (productId: string) => void;
-  onEditLine: (line: CartLine) => void;
-}) {
+/**
+ * Reads its own line by id. Untouched lines keep their object identity through
+ * a basket update, so changing one quantity re-renders one row.
+ */
+const CartRow = memo(function CartRow({ productId }: { productId: string }) {
+  const line = useAtomValue(lineAtomFamily(productId));
+  const setLineQty = useSetAtom(setLineQtyAtom);
+  const removeLine = useSetAtom(removeLineAtom);
+  const editLine = useSetAtom(editLineAtom);
+
+  if (!line) return null;
+
   const step = stepFor(line.unit);
   const discount = lineDiscount(line);
 
   return (
     <Pressable
-      onPress={() => onEditLine(line)}
+      onPress={() => editLine(line)}
       className="gap-2 px-4 py-3 active:bg-secondary">
       <View className="flex-row items-start gap-2">
         <Text size="sm" className="flex-1 font-medium text-foreground">
@@ -68,7 +68,7 @@ function CartRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Hapus ${line.name}`}
-          onPress={() => onRemove(line.productId)}
+          onPress={() => removeLine(line.productId)}
           className="rounded p-1 active:bg-secondary">
           <Icon as={X} size="xs" className="text-muted-foreground" />
         </Pressable>
@@ -102,7 +102,7 @@ function CartRow({
         <StepperButton
           icon={Minus}
           label={`Kurangi ${line.name}`}
-          onPress={() => onChangeQty(line.productId, line.qty - step)}
+          onPress={() => setLineQty(line.productId, line.qty - step)}
         />
         <Text size="sm" className="min-w-12 text-center text-foreground">
           {formatQty(line.qty, line.unit)}
@@ -110,22 +110,55 @@ function CartRow({
         <StepperButton
           icon={Plus}
           label={`Tambah ${line.name}`}
-          onPress={() => onChangeQty(line.productId, line.qty + step)}
+          onPress={() => setLineQty(line.productId, line.qty + step)}
         />
       </View>
     </Pressable>
   );
+});
+
+/** The only part that watches the money, so a quantity tap stops here. */
+function CartSummary() {
+  const totals = useAtomValue(orderTotalsAtom);
+
+  return (
+    <>
+      <View className="flex-row justify-between">
+        <Text size="sm" className="text-muted-foreground">
+          Subtotal
+        </Text>
+        <Text size="sm" className="text-foreground">
+          {formatRupiah(totals.subtotal)}
+        </Text>
+      </View>
+
+      {totals.discountTotal > 0 ? (
+        <View className="flex-row justify-between">
+          <Text size="sm" className="text-muted-foreground">
+            Diskon
+          </Text>
+          <Text size="sm" className="text-destructive">
+            −{formatRupiah(totals.discountTotal)}
+          </Text>
+        </View>
+      ) : null}
+
+      <Divider className="my-1 bg-border" />
+
+      <View className="flex-row items-center justify-between">
+        <Text className="font-medium text-foreground">Total</Text>
+        <Heading size="lg" className="text-foreground">
+          {formatRupiah(totals.total)}
+        </Heading>
+      </View>
+    </>
+  );
 }
 
-export function CartPanel({
-  lines,
-  onChangeQty,
-  onRemove,
-  onClear,
-  onEditLine,
-}: CartPanelProps) {
-  const totals = cartTotals(lines);
-  const empty = lines.length === 0;
+export function CartPanel() {
+  const lineIds = useAtomValue(orderLineIdsAtom);
+  const empty = useAtomValue(isOrderEmptyAtom);
+  const clearOrder = useSetAtom(clearOrderAtom);
 
   return (
     <View className="w-72 border-l border-border bg-card xl:w-[340px]">
@@ -135,14 +168,14 @@ export function CartPanel({
             Keranjang
           </Heading>
           <Text size="xs" className="text-muted-foreground">
-            {totals.itemCount} item
+            {lineIds.length} item
           </Text>
         </View>
         {empty ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Kosongkan keranjang"
-            onPress={onClear}
+            onPress={clearOrder}
             className="flex-row items-center gap-1.5 rounded-md px-2 py-1.5 active:bg-secondary">
             <Icon as={Trash2} size="xs" className="text-muted-foreground" />
             <Text size="xs" className="text-muted-foreground">
@@ -166,15 +199,10 @@ export function CartPanel({
         </View>
       ) : (
         <ScrollView className="flex-1">
-          {lines.map((line, index) => (
-            <View key={line.productId}>
+          {lineIds.map((productId, index) => (
+            <View key={productId}>
               {index === 0 ? null : <Divider className="bg-border" />}
-              <CartRow
-                line={line}
-                onChangeQty={onChangeQty}
-                onRemove={onRemove}
-                onEditLine={onEditLine}
-              />
+              <CartRow productId={productId} />
             </View>
           ))}
         </ScrollView>
@@ -183,34 +211,7 @@ export function CartPanel({
       <Divider className="bg-border" />
 
       <View className="gap-2 p-4">
-        <View className="flex-row justify-between">
-          <Text size="sm" className="text-muted-foreground">
-            Subtotal
-          </Text>
-          <Text size="sm" className="text-foreground">
-            {formatRupiah(totals.subtotal)}
-          </Text>
-        </View>
-
-        {totals.discountTotal > 0 ? (
-          <View className="flex-row justify-between">
-            <Text size="sm" className="text-muted-foreground">
-              Diskon
-            </Text>
-            <Text size="sm" className="text-destructive">
-              −{formatRupiah(totals.discountTotal)}
-            </Text>
-          </View>
-        ) : null}
-
-        <Divider className="my-1 bg-border" />
-
-        <View className="flex-row items-center justify-between">
-          <Text className="font-medium text-foreground">Total</Text>
-          <Heading size="lg" className="text-foreground">
-            {formatRupiah(totals.total)}
-          </Heading>
-        </View>
+        <CartSummary />
 
         <Button size="lg" isDisabled={empty} className="mt-2 w-full">
           <ButtonText>Bayar</ButtonText>

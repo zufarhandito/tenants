@@ -1,34 +1,43 @@
+import { useAtomValue, useSetAtom } from 'jotai';
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { Badge, BadgeText } from '@/components/ui/badge';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { formatQty, formatRupiah, type Product } from '@/data/products';
+import {
+  lineQtyAtomFamily,
+  openDetailAtom,
+  quickAddAtom,
+} from '../state/order-atoms';
 
 type ProductCardProps = {
   product: Product;
-  /** Quantity already in the basket, if any. */
-  inCart?: number;
   /** Measured by the grid so rows fill their row exactly. */
   width?: number;
-  onPress: (product: Product) => void;
-  onLongPress: (product: Product) => void;
 };
 
-export function ProductCard({
+/**
+ * Subscribes to its own basket quantity rather than taking it as a prop, so
+ * adding one product re-renders that one card instead of every card. `memo`
+ * keeps it still when the grid re-renders for an unrelated reason.
+ */
+export const ProductCard = memo(function ProductCard({
   product,
-  inCart,
   width,
-  onPress,
-  onLongPress,
 }: ProductCardProps) {
+  const inCart = useAtomValue(lineQtyAtomFamily(product.id));
+  const quickAdd = useSetAtom(quickAddAtom);
+  const openDetail = useSetAtom(openDetailAtom);
+
   const soldOut = product.stock === 0;
 
   return (
     <Pressable
       disabled={soldOut}
-      onPress={() => onPress(product)}
-      onLongPress={() => onLongPress(product)}
+      onPress={() => quickAdd(product)}
+      onLongPress={() => openDetail(product)}
       accessibilityRole="button"
       accessibilityLabel={product.name}
       style={width ? { width } : undefined}
@@ -69,4 +78,4 @@ export function ProductCard({
       </Badge>
     </Pressable>
   );
-}
+});

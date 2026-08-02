@@ -2,6 +2,12 @@
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
 
+# State
+
+State lives in **jotai** atoms, not component `useState`, and is organised per domain
+module under `src/modules/<module>/` — `state/` for atoms, `utils/` for pure logic.
+See `src/modules/README.md` for the layout and what deliberately stays local.
+
 # UI
 
 This app uses **gluestack-ui v5** on **NativeWind v5 + Tailwind CSS v4**. Style with

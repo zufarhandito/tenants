@@ -1,9 +1,16 @@
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Minus, Plus, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { formatRupiah, stepFor, type Product } from '@/data/products';
-import { lineDiscount, roundQty, type CartLine, type Discount } from '@/lib/cart';
+import { formatRupiah, stepFor } from '@/data/products';
+import {
+  closeDetailAtom,
+  detailLineAtom,
+  detailProductAtom,
+  submitDetailAtom,
+} from '../state/order-atoms';
+import { lineDiscount, roundQty, type Discount } from '../utils/order-utils';
 
 /**
  * This dialog is deliberately styled with inline styles rather than className.
@@ -22,26 +29,22 @@ const C = {
   primaryForeground: '#FAFAFA',
 };
 
-type ProductModalProps = {
-  product: Product | null;
-  /** Existing basket line, when editing rather than adding. */
-  existingLine?: CartLine;
-  onClose: () => void;
-  onSubmit: (qty: number, discount: Discount | undefined) => void;
-};
-
 /** Accepts id-ID comma decimals as well as dots. */
 function parseQty(text: string): number {
   const value = Number(text.replace(',', '.'));
   return Number.isFinite(value) ? value : 0;
 }
 
-export function ProductModal({
-  product,
-  existingLine,
-  onClose,
-  onSubmit,
-}: ProductModalProps) {
+export function ProductModal() {
+  /** Which product the dialog is for — `null` keeps the dialog closed. */
+  const product = useAtomValue(detailProductAtom);
+  /** Existing basket line, when editing rather than adding. */
+  const existingLine = useAtomValue(detailLineAtom);
+  const onClose = useSetAtom(closeDetailAtom);
+  const onSubmit = useSetAtom(submitDetailAtom);
+
+  // Draft form state stays local: it is scratch input that only matters while
+  // the dialog is open, and is discarded on cancel.
   const [qtyText, setQtyText] = useState('1');
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountType, setDiscountType] = useState<Discount['type']>('amount');

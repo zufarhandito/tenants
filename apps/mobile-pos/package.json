@@ -22,6 +22,7 @@
     "expo-symbols": "~57.0.1",
     "expo-system-ui": "~57.0.2",
     "expo-web-browser": "~57.0.2",
+    "jotai": "^2.20.1",
     "lucide-react-native": "^0.510.0",
     "nativewind": "^5.0.0-preview.2",
     "react": "19.2.3",
