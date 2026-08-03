@@ -6,6 +6,7 @@ import {
   Receipt,
   Settings,
   ShoppingCart,
+  Truck,
 } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
@@ -32,6 +33,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Order', icon: ShoppingCart, href: '/order' },
+  { label: 'Delivery', icon: Truck, href: '/delivery' },
   { label: 'Produk', icon: Package },
   { label: 'Transaksi', icon: Receipt },
   { label: 'Laporan', icon: BarChart3 },

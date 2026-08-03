@@ -85,6 +85,7 @@
       "name": "mobile-pos",
       "version": "1.0.0",
       "dependencies": {
+        "@backsite/shared": "workspace:*",
         "@expo/html-elements": "^0.12.5",
         "@gluestack-ui/core": "^5.0.15-alpha.0",
         "@gluestack-ui/utils": "^5.0.6-alpha.0",

@@ -10,7 +10,19 @@ import {
   detailProductAtom,
   submitDetailAtom,
 } from '../state/order-atoms';
-import { lineDiscount, roundQty, type Discount } from '../utils/order-utils';
+import {
+  draftFromLine,
+  draftFromProduct,
+  lineFromProduct,
+  roundQty,
+  type LineDraft,
+} from '../utils/order-utils';
+import {
+  calculateSalesOrderItem,
+  DISCOUNT_TYPES,
+  type Discount,
+  type DiscountType,
+} from '../utils/sales-order';
 
 /**
  * This dialog is deliberately styled with inline styles rather than className.
@@ -35,6 +47,16 @@ function parseQty(text: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+/** Rupiah amounts and whole percents are digits only. */
+function parseAmount(text: string): number {
+  const digits = text.replace(/[^0-9]/g, '');
+  return digits === '' ? 0 : Number(digits);
+}
+
+function typeLabel(type: DiscountType): string {
+  return type === 'PERCENTAGE' ? '%' : 'Rp';
+}
+
 export function ProductModal() {
   /** Which product the dialog is for — `null` keeps the dialog closed. */
   const product = useAtomValue(detailProductAtom);
@@ -44,47 +66,57 @@ export function ProductModal() {
   const onSubmit = useSetAtom(submitDetailAtom);
 
   // Draft form state stays local: it is scratch input that only matters while
-  // the dialog is open, and is discarded on cancel.
+  // the dialog is open, and is discarded on cancel. Nothing derived is kept
+  // here — the numbers below all come from the calculation service.
   const [qtyText, setQtyText] = useState('1');
+  const [priceText, setPriceText] = useState('0');
   const [discountOpen, setDiscountOpen] = useState(false);
-  const [discountType, setDiscountType] = useState<Discount['type']>('amount');
+  const [discountType, setDiscountType] = useState<DiscountType>('FIXED');
   const [discountText, setDiscountText] = useState('');
 
-  // Re-seed whenever a different product is opened.
+  // Re-seed whenever a different product is opened: from the existing line when
+  // editing, otherwise from the product itself.
   useEffect(() => {
     if (!product) return;
-    const qty = existingLine?.qty ?? (product.unit === 'kg' ? stepFor('kg') : 1);
-    setQtyText(String(qty).replace('.', ','));
-    setDiscountOpen(Boolean(existingLine?.discount));
-    setDiscountType(existingLine?.discount?.type ?? 'amount');
-    setDiscountText(
-      existingLine?.discount ? String(existingLine.discount.value) : ''
-    );
+    const seed = existingLine
+      ? draftFromLine(existingLine)
+      : draftFromProduct(product);
+    setQtyText(String(seed.qty).replace('.', ','));
+    setPriceText(String(seed.unitPrice));
+    setDiscountOpen(Boolean(seed.discount));
+    setDiscountType(seed.discount?.type ?? 'FIXED');
+    setDiscountText(seed.discount ? String(seed.discount.value) : '');
   }, [product, existingLine]);
 
   if (!product) return null;
 
   const step = stepFor(product.unit);
-  const qty = roundQty(parseQty(qtyText));
-  const discountValue = Number(discountText.replace(',', '.')) || 0;
+  const discountValue = parseAmount(discountText);
+  // An open-but-empty discount field is no discount, so a line never carries a
+  // zero one into the basket.
   const discount: Discount | undefined =
     discountOpen && discountValue > 0
       ? { type: discountType, value: discountValue }
       : undefined;
 
-  const gross = Math.round(product.price * qty);
-  const potongan = lineDiscount({
-    productId: product.id,
-    name: product.name,
-    unitPrice: product.price,
-    unit: product.unit,
-    qty,
+  const draft: LineDraft = {
+    qty: roundQty(parseQty(qtyText)),
+    unitPrice: parseAmount(priceText),
     discount,
-  });
-  const valid = qty > 0;
+  };
+
+  // The same function the basket uses, so the preview here and the row it
+  // becomes can never disagree.
+  const preview = calculateSalesOrderItem(lineFromProduct(product, draft));
+  const valid = preview.issues.length === 0;
 
   const nudge = (delta: number) =>
-    setQtyText(String(Math.max(roundQty(qty + delta), 0)).replace('.', ','));
+    setQtyText(String(Math.max(roundQty(draft.qty + delta), 0)).replace('.', ','));
+
+  const save = () => {
+    if (!valid) return;
+    onSubmit(draft);
+  };
 
   const stepperStyle = {
     height: 44,
@@ -94,6 +126,22 @@ export function ProductModal() {
     borderRadius: 8,
     borderWidth: 1,
     borderColor: C.border,
+  };
+
+  const fieldStyle = {
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 12,
+    color: C.foreground,
+  };
+
+  const labelStyle = {
+    fontSize: 14,
+    fontWeight: '500' as const,
+    color: C.foreground,
+    marginBottom: 8,
   };
 
   return (
@@ -148,15 +196,7 @@ export function ProductModal() {
 
           <View style={{ height: 1, backgroundColor: C.border, marginVertical: 16 }} />
 
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: '500',
-              color: C.foreground,
-              marginBottom: 8,
-            }}>
-            Jumlah ({product.unit})
-          </Text>
+          <Text style={labelStyle}>Jumlah ({product.unit})</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Pressable
               accessibilityRole="button"
@@ -173,17 +213,8 @@ export function ProductModal() {
               keyboardType={product.unit === 'kg' ? 'decimal-pad' : 'number-pad'}
               value={qtyText}
               onChangeText={setQtyText}
-              onSubmitEditing={() => valid && onSubmit(qty, discount)}
-              style={{
-                flex: 1,
-                height: 44,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: C.border,
-                paddingHorizontal: 12,
-                textAlign: 'center',
-                color: C.foreground,
-              }}
+              onSubmitEditing={save}
+              style={{ ...fieldStyle, flex: 1, textAlign: 'center' }}
             />
 
             <Pressable
@@ -195,6 +226,19 @@ export function ProductModal() {
             </Pressable>
           </View>
 
+          <Text style={{ ...labelStyle, marginTop: 16 }}>
+            Harga satuan (Rp / {product.unit})
+          </Text>
+          <TextInput
+            inputMode="numeric"
+            keyboardType="number-pad"
+            accessibilityLabel="Harga satuan"
+            value={priceText}
+            onChangeText={setPriceText}
+            onSubmitEditing={save}
+            style={fieldStyle}
+          />
+
           {discountOpen ? (
             <View style={{ marginTop: 16, gap: 8 }}>
               <View
@@ -204,7 +248,7 @@ export function ProductModal() {
                   justifyContent: 'space-between',
                 }}>
                 <Text style={{ fontSize: 14, fontWeight: '500', color: C.foreground }}>
-                  Diskon
+                  Diskon item
                 </Text>
                 <View
                   style={{
@@ -214,10 +258,11 @@ export function ProductModal() {
                     borderColor: C.border,
                     overflow: 'hidden',
                   }}>
-                  {(['amount', 'percent'] as const).map((type) => (
+                  {DISCOUNT_TYPES.map((type) => (
                     <Pressable
                       key={type}
                       accessibilityRole="button"
+                      accessibilityLabel={`Diskon ${typeLabel(type)}`}
                       onPress={() => setDiscountType(type)}
                       style={{
                         paddingHorizontal: 12,
@@ -231,7 +276,7 @@ export function ProductModal() {
                           color: discountType === type ? C.foreground : C.muted,
                           fontWeight: discountType === type ? '500' : '400',
                         }}>
-                        {type === 'amount' ? 'Rp' : '%'}
+                        {typeLabel(type)}
                       </Text>
                     </Pressable>
                   ))}
@@ -242,16 +287,11 @@ export function ProductModal() {
                 keyboardType="number-pad"
                 placeholder="0"
                 placeholderTextColor={C.muted}
+                accessibilityLabel="Nilai diskon item"
                 value={discountText}
                 onChangeText={setDiscountText}
-                style={{
-                  height: 44,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: C.border,
-                  paddingHorizontal: 12,
-                  color: C.foreground,
-                }}
+                onSubmitEditing={save}
+                style={fieldStyle}
               />
             </View>
           ) : (
@@ -279,14 +319,14 @@ export function ProductModal() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: 14, color: C.muted }}>Subtotal</Text>
               <Text style={{ fontSize: 14, color: C.foreground }}>
-                {formatRupiah(gross)}
+                {formatRupiah(preview.gross)}
               </Text>
             </View>
-            {potongan > 0 ? (
+            {preview.discountAmount > 0 ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 14, color: C.muted }}>Diskon</Text>
                 <Text style={{ fontSize: 14, color: C.destructive }}>
-                  −{formatRupiah(potongan)}
+                  −{formatRupiah(preview.discountAmount)}
                 </Text>
               </View>
             ) : null}
@@ -298,10 +338,20 @@ export function ProductModal() {
               }}>
               <Text style={{ fontWeight: '500', color: C.foreground }}>Total</Text>
               <Text style={{ fontSize: 20, fontWeight: '700', color: C.foreground }}>
-                {formatRupiah(gross - potongan)}
+                {formatRupiah(preview.subtotal)}
               </Text>
             </View>
           </View>
+
+          {preview.issues.length > 0 ? (
+            <View style={{ marginTop: 12, gap: 2 }}>
+              {preview.issues.map((issue) => (
+                <Text key={issue.code} style={{ fontSize: 12, color: C.destructive }}>
+                  {issue.message}
+                </Text>
+              ))}
+            </View>
+          ) : null}
 
           <View style={{ marginTop: 20, flexDirection: 'row', gap: 12 }}>
             <Pressable
@@ -321,7 +371,7 @@ export function ProductModal() {
             <Pressable
               accessibilityRole="button"
               disabled={!valid}
-              onPress={() => onSubmit(qty, discount)}
+              onPress={save}
               style={{
                 flex: 1,
                 height: 44,

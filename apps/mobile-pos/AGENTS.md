@@ -8,6 +8,19 @@ State lives in **jotai** atoms, not component `useState`, and is organised per d
 module under `src/modules/<module>/` — `state/` for atoms, `utils/` for pure logic.
 See `src/modules/README.md` for the layout and what deliberately stays local.
 
+# Shared package
+
+This app consumes `@backsite/shared` (`packages/shared`), which ships **TypeScript
+source** rather than a build. That works because `metro.config.js` sets
+`watchFolders` to the workspace root, lists both `node_modules` roots in
+`resolver.nodeModulesPaths`, and enables `unstable_enablePackageExports` (the
+package points at `./src/index.ts` through its `exports` field). Removing any of
+those three breaks the bundle while `tsc` still passes, so verify with
+`bunx expo export --platform android`, not just `bun run typecheck`.
+
+Money rules that the backend must also enforce — VAT above all — belong in that
+package, not in a module here. See `src/modules/README.md`.
+
 # UI
 
 This app uses **gluestack-ui v5** on **NativeWind v5 + Tailwind CSS v4**. Style with
