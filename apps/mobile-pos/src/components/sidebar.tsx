@@ -21,6 +21,7 @@ import { Heading } from '@/components/ui/heading';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { AccountFooter } from '@/modules/auth/components/account-footer';
 
 export const SIDEBAR_WIDTH = 256;
 
@@ -111,6 +112,8 @@ export function Sidebar({ open }: { open: boolean }) {
             />
           ))}
         </View>
+
+        <AccountFooter />
       </View>
     </Animated.View>
   );

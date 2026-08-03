@@ -9,11 +9,13 @@
   "scripts": {
     "dev": "bun --watch run src/index.ts",
     "start": "bun run src/index.ts",
+    "migrate": "bun run src/migrate.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@backsite/shared": "workspace:*",
-    "better-auth": "^1.6.20",
+    "@better-auth/expo": "^1.6.25",
+    "better-auth": "^1.6.25",
     "hono": "4.12.27",
     "pg": "^8.22.0"
   },

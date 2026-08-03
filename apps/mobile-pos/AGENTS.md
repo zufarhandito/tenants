@@ -8,6 +8,31 @@ State lives in **jotai** atoms, not component `useState`, and is organised per d
 module under `src/modules/<module>/` — `state/` for atoms, `utils/` for pure logic.
 See `src/modules/README.md` for the layout and what deliberately stays local.
 
+# Auth
+
+Better Auth, same server as the web apps (`apps/backend-backsite`, `/api/auth/*`).
+`src/lib/auth-client.ts` is the only place that talks to it.
+
+- React Native has no cookie jar, which is why `@better-auth/expo`'s `expoClient`
+  is mandatory: it keeps the session cookie in SecureStore and replays it as a
+  header. A plain `fetch` to our own API routes gets nothing — use `authHeaders()`.
+- `expo.scheme` in app.json (`mobilepos`), the `scheme` passed to `expoClient`,
+  and `MOBILE_SCHEME` in `apps/backend-backsite/src/origins.ts` are one value in
+  three places. OAuth cannot return to the app if they disagree.
+- **Routing is split by session, not by redirect calls.** `src/app/(app)/` is the
+  signed-in half (it owns `AppShell`), `src/app/(auth)/` the signed-out half.
+  Each layout renders from `useSession()`; nothing calls `router.replace` after a
+  sign-in. Route groups do not change URLs — `/order` is still `/order`.
+- Guards here are UX. The backend's `requireAuth` is the actual gate.
+- `API_URL` and the backend's `BETTER_AUTH_URL` must be the **same origin**
+  (`http://localhost:3000`). Deriving a LAN address from `Constants.expoConfig.hostUri`
+  looks like the right fix for "localhost is the device" and is not: it splits the
+  OAuth cookie across two origins and fails with `state_mismatch`. The fix is
+  `bun run dev:mobile:reverse` (`adb reverse tcp:3000 tcp:3000`), which is dropped
+  on every adb/emulator restart — check `adb reverse --list` before believing a
+  "cannot reach the server" error. `src/lib/api-url.ts` and the mobile section of
+  the root README explain the full chain.
+
 # Shared package
 
 This app consumes `@backsite/shared` (`packages/shared`), which ships **TypeScript

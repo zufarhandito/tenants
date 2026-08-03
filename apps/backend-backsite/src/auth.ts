@@ -1,10 +1,16 @@
-import { betterAuth } from 'better-auth'
+import { expo } from '@better-auth/expo'
+import { type BetterAuthOptions, betterAuth } from 'better-auth'
 import { Pool } from 'pg'
-import { trustedOrigins } from './origins'
+import { authTrustedOrigins } from './origins'
 
 const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
-export const auth = betterAuth({
+/**
+ * Exported on its own so `src/migrate.ts` can hand the *same* config to
+ * `getMigrations()`. The schema is derived from these options, so a plugin added
+ * here is a plugin the migration knows how to create tables for.
+ */
+export const authOptions = {
   // Better Auth reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the env automatically.
   database: new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -23,8 +29,14 @@ export const auth = betterAuth({
         },
       }
     : {},
-  // Allow both the admin (5173) and POS (5174) dev servers to call the auth API.
-  trustedOrigins,
-})
+  // React Native has no cookie jar. This plugin lets the Expo client store the
+  // session cookie itself and replay it as a header, and it recognises the
+  // `mobilepos://` redirect that closes the OAuth browser. It adds no tables.
+  plugins: [expo()],
+  // Both Vite dev servers plus the Expo app's deep-link scheme.
+  trustedOrigins: authTrustedOrigins,
+} satisfies BetterAuthOptions
+
+export const auth = betterAuth(authOptions)
 
 export type Session = typeof auth.$Infer.Session

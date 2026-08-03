@@ -25,6 +25,29 @@ paths and JSON payloads are fully typed.
 bun install
 ```
 
+### Database & auth
+
+Auth is [Better Auth](https://better-auth.com) on Postgres, served by
+`backend-backsite` at `/api/auth/*`. One auth server for all three clients, so a
+cashier is the same `user` row on the web POS, the admin app and the Expo app.
+
+```bash
+cp apps/backend-backsite/.env.example apps/backend-backsite/.env
+docker compose up -d db     # Postgres 17 on :5432
+bun run migrate             # create the Better Auth tables
+```
+
+`bun run migrate` is idempotent and re-reads `src/auth.ts`, so run it again after
+adding any Better Auth plugin that owns tables. `bun run migrate --dry-run`
+prints the SQL instead of applying it. There is deliberately no `@better-auth/cli`
+dependency: it pulls in `better-sqlite3`, which cannot build on Windows without
+the Visual Studio C++ toolchain. `src/migrate.ts` drives the same API the CLI does.
+
+Google sign-in is registered only when `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set, so the server still boots with the placeholder
+`.env`. Create the credentials in the Google Cloud Console with
+`http://localhost:3000/api/auth/callback/google` as an authorized redirect URI.
+
 ## Develop
 
 ```bash
@@ -48,6 +71,35 @@ This app uses a **development build** (`expo-dev-client` + a prebuilt `android/`
 **Expo Go will not work**. Use `dev:mobile:android` on a fresh emulator or after any
 native change (new native dep, `app.json` plugin edit, wiped emulator data);
 `dev:mobile` is enough for JS/TS-only changes.
+
+The app reaches the API on `http://localhost:3000`, which on a device means the
+device itself, so Android needs a port mapping:
+
+```bash
+bun run dev:mobile:reverse   # adb reverse tcp:3000 tcp:3000
+```
+
+**This does not survive an adb or emulator restart, and Expo only recreates its
+own 8081 mapping — not this one.** If the login screen suddenly reports that it
+cannot reach the server, check `adb reverse --list` before suspecting the code; a
+changed transport id (`host-10` → `host-17`) means the mapping was dropped. The
+iOS simulator shares the host's network and needs none of this. The backend must
+also be running (`bun run dev:be`).
+
+**`localhost` here is deliberate, and swapping it for the LAN IP breaks Google
+sign-in in two separate ways.** First, Google only accepts `https` redirect URIs,
+with `http://localhost` as the single exception, so `http://192.168.x.x:3000/...`
+cannot even be registered in the console — `BETTER_AUTH_URL` has to stay
+`localhost`. Second, `@better-auth/expo` opens the browser at
+`${baseURL}/expo-authorization-proxy` to plant the `oauth_state` cookie before
+handing off to Google, and Google returns the browser to `BETTER_AUTH_URL`. If the
+client's `baseURL` and `BETTER_AUTH_URL` are different hosts, the callback lands on
+an origin that never got that cookie and the sign-in fails with `state_mismatch`.
+The two must be the same origin.
+
+For a device that only has Wi-Fi, there is no `adb` and plain http cannot work with
+Google anyway: put the backend behind an https tunnel and point both
+`EXPO_PUBLIC_API_URL` and `BETTER_AUTH_URL` at it.
 
 Start the emulator first, e.g. `emulator -avd Pixel_Tablet`. Note that AVD discovery
 needs `ANDROID_AVD_HOME` — the emulator does **not** honour `ANDROID_USER_HOME` for
