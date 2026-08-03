@@ -3,6 +3,13 @@
  * frontend (`@backsite/frontend`). This is the single source of truth for the
  * `User` shape.
  */
+
+/**
+ * VAT calculation. Preview and checkout must both go through this — the
+ * formulas live in exactly one place.
+ */
+export * from './tax'
+
 export type UserRole = 'admin' | 'member'
 
 export interface User {

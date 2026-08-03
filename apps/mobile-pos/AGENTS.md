@@ -1,3 +1,75 @@
 # Expo HAS CHANGED
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
+
+# State
+
+State lives in **jotai** atoms, not component `useState`, and is organised per domain
+module under `src/modules/<module>/` — `state/` for atoms, `utils/` for pure logic.
+See `src/modules/README.md` for the layout and what deliberately stays local.
+
+# Shared package
+
+This app consumes `@backsite/shared` (`packages/shared`), which ships **TypeScript
+source** rather than a build. That works because `metro.config.js` sets
+`watchFolders` to the workspace root, lists both `node_modules` roots in
+`resolver.nodeModulesPaths`, and enables `unstable_enablePackageExports` (the
+package points at `./src/index.ts` through its `exports` field). Removing any of
+those three breaks the bundle while `tsc` still passes, so verify with
+`bunx expo export --platform android`, not just `bun run typecheck`.
+
+Money rules that the backend must also enforce — VAT above all — belong in that
+package, not in a module here. See `src/modules/README.md`.
+
+# UI
+
+This app uses **gluestack-ui v5** on **NativeWind v5 + Tailwind CSS v4**. Style with
+`className`, not `StyleSheet.create`.
+
+- Components live in `src/components/ui/`. Import them as `@/components/ui/<name>`.
+- Design tokens are CSS variables in `src/global.css` (`--primary`, `--background`, …),
+  exposed as Tailwind colors via `@theme inline`. Use `bg-background`, `text-foreground`,
+  `border-border` rather than hard-coded hex values.
+- There is deliberately **no `tailwind.config.js`** — Tailwind v4 is CSS-first. Theme
+  changes go in `src/global.css`.
+- `lightningcss` is pinned to `1.30.1` in the root `package.json` (`overrides` +
+  `resolutions`). NativeWind v5 breaks without this pin; do not remove it.
+
+## Skills
+
+- **`expo-ui`** — ignore it. `@expo/ui` (SwiftUI / Jetpack Compose) is a competing UI
+  paradigm and is not used here.
+- **`expo-native-ui`** — use only for SF Symbols, gradients, visual effects, animation,
+  and storage. Ignore its styling guidance (HIG semantic colors, `StyleSheet`), which
+  conflicts with Tailwind classes.
+- **`expo-tailwind-setup`** — matches this stack and is the reference for the Metro /
+  PostCSS / `global.css` pipeline. Note one deliberate deviation: `metro.config.js` uses
+  `withNativewind(config, { inlineRem: 16 })`, which is what gluestack's components
+  expect, rather than the skill's `inlineVariables: false` / `globalClassNamePolyfill: false`.
+- All other Expo skills (routing, data fetching, EAS, dev client, upgrades) are unaffected.
+
+## Known issue: react-native-css crash
+
+`react-native-css` (`native/styles/index.js:372`) does `path.split('.')` on every
+value in a `styled()` config's `nativeStyleMapping`. Two consequences:
+
+1. **Mapping values must be prop-name strings, never `true`.** A bare `true` throws
+   "undefined is not a function" at render. `badge` and `spinner` were vendored with
+   `true` and are fixed to explicit strings.
+2. **`src/components/product-modal.tsx` uses inline styles, not `className`.** Every
+   styled component rendered in that dialog crashed with the same error, including
+   plain RN `Pressable` with a `className`, and it reproduced on a cold start. Root
+   cause is not yet identified. The dialog therefore hardcodes the light-theme token
+   values, so **it does not follow dark mode**. Revisit when NativeWind v5 /
+   react-native-css leave preview.
+
+## Adding components
+
+The `gluestack-ui` CLI **does not work in this repo**. `detectProjectType` misreads the app
+as a `library` because a prebuilt `android/` directory exists alongside an `expo`
+dependency, and `library` + NativeWind v5 silently downgrades to NativeWind v4 /
+Tailwind v3.
+
+To add a component, copy it from `apps/starter-kit-expo/components/ui/<name>` on the
+`main` branch of https://github.com/gluestack/gluestack-ui into `src/components/ui/`,
+then add any new peer packages by hand.
