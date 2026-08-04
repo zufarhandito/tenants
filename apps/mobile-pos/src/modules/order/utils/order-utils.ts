@@ -2,13 +2,20 @@
  * Basket editing — the rules for turning products into order lines.
  *
  * No money is decided here: every total, discount amount and validation
- * message comes from `./sales-order`. These functions take a line list and
- * hand back a new one, and like that file they import neither React nor jotai.
+ * message comes from `@backsite/shared`, which is also where quantities are
+ * rounded, because the backend applies the same rules when it validates the
+ * payment. These functions take a line list and hand back a new one, and like
+ * the engine they import neither React nor jotai.
  */
+import {
+  roundQty,
+  stepFor,
+  type Discount,
+  type SalesOrderItem,
+} from '@backsite/shared';
+
 import type { Product, ProductCategory } from '@/data/products';
-import { stepFor } from '@/data/products';
 import { taxCategoryFor } from '@/data/tax';
-import type { Discount, SalesOrderItem } from './sales-order';
 
 /** Category filter, plus the "no filter" option shown first in the chip row. */
 export type OrderFilter = ProductCategory | 'Semua';
@@ -102,11 +109,6 @@ export function removeLine(
   lineId: string
 ): SalesOrderItem[] {
   return lines.filter((line) => line.id !== lineId);
-}
-
-/** Keeps weighed quantities free of floating-point dust (0.1 + 0.2 etc). */
-export function roundQty(qty: number): number {
-  return Number(qty.toFixed(3));
 }
 
 /** The line with this id, wherever it lives. */

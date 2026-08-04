@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES, type DiscountType } from '@backsite/shared';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Plus, X } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -11,7 +12,6 @@ import {
   orderIssuesAtom,
   setOrderDiscountAtom,
 } from '../state/order-atoms';
-import { DISCOUNT_TYPES, type DiscountType } from '../utils/sales-order';
 
 /**
  * Digits only. Keeping the field free of separators means the atom is the one

@@ -6,10 +6,8 @@
  * payload would look like, snapshotted prices included, and the items are plain
  * `SalesOrderItem`s so the same calculation engine prices them.
  */
-import type {
-  Discount,
-  SalesOrderItem,
-} from '@/modules/order/utils/sales-order';
+import type { Discount, SalesOrderItem } from '@backsite/shared';
+
 import { PRODUCTS } from './products';
 import { taxCategoryForProductId } from './tax';
 

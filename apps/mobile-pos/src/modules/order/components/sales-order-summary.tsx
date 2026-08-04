@@ -1,11 +1,14 @@
+import {
+  formatRupiah,
+  type OrderAdjustment,
+  type SalesOrderTotals,
+} from '@backsite/shared';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Divider } from '@/components/ui/divider';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
-import { formatRupiah } from '@/data/products';
-import type { OrderAdjustment, SalesOrderTotals } from '../utils/sales-order';
 
 /**
  * One order-level adjustment. Charges read plain, discounts read as a red

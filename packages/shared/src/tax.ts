@@ -13,14 +13,22 @@
  *                            entirely (never "PPN: Rp 0").
  *
  *   exclusive (price_includes_tax = false)
- *     DPP   = (gross − discount) × dpp_multiplier
- *     tax   = DPP × rate
- *     total = (gross − discount) + tax        ← tax is added on top
+ *     harga jual = (gross − discount)
+ *     DPP        = harga jual × dpp_multiplier
+ *     tax        = DPP × rate
+ *     total      = harga jual + tax           ← tax is added on top
  *
  *   inclusive (price_includes_tax = true)
- *     DPP   = (gross − discount) / (1 + rate × dpp_multiplier)
- *     tax   = DPP × rate
- *     total = (gross − discount)              ← unchanged; tax is already inside
+ *     harga jual = (gross − discount) / (1 + rate × dpp_multiplier)
+ *     DPP        = harga jual × dpp_multiplier
+ *     tax        = DPP × rate
+ *     total      = (gross − discount)         ← unchanged; tax is already inside
+ *
+ * The two branches are the same three steps; inclusive only has to recover the
+ * harga jual from a price that already contains the tax. **`dpp_multiplier` is
+ * applied in both.** Skipping it on the inclusive side collects the full rate
+ * on the harga jual — 12% where the DPP scheme exists to collect 11% — and puts
+ * the harga jual in `taxable_amount`, which is the column for the DPP.
  *
  * Two rules that hold in every branch:
  *
@@ -33,7 +41,24 @@
  * No rate is ever written down here. 11%, 12%, and the 11/12 `dpp_multiplier`
  * that produces an effective 11% at a 12% rate all live in `tax_categories`
  * rows, because they change by regulation and by product.
+ *
+ * Every rate and every division runs on a `Decimal` from `./money` — a rate is
+ * a fraction that binary floating point cannot hold, and `11/12` is the worst
+ * of them. Money still enters and leaves as whole-rupiah numbers.
+ *
+ * `../docs/ppn.md` is the long form: where the 11/12 comes from, the three
+ * amounts that are easy to confuse, and the bug this file used to have.
  */
+import {
+  atLeastZero,
+  clampMoney,
+  money,
+  roundToMultiple,
+  sum,
+  sumRupiah,
+  toRupiah,
+  ZERO,
+} from './money'
 
 /**
  * Tenant-level tax settings, `tax_profiles`. Fetched once at app launch from
@@ -116,11 +141,6 @@ export interface TaxTotals {
   price_includes_tax: boolean
 }
 
-/** Rupiah has no sub-unit in practice, so every stored amount is whole. */
-function toRupiah(value: number): number {
-  return Math.round(value)
-}
-
 /** The columns `order_items` freezes at checkout. */
 export function toOrderItemTaxSnapshot(line: TaxLineResult): {
   tax_category_id: string | null
@@ -147,7 +167,7 @@ export function calculateLineTax(
   profile: TaxProfile,
   line: TaxLineInput,
 ): TaxLineResult {
-  const base = Math.max(line.gross - line.discount, 0)
+  const base = atLeastZero(money(line.gross).minus(line.discount))
   const category = line.tax_category
 
   // Non-PKP, or a line with no tax category: no tax, and the UI hides the row.
@@ -159,30 +179,36 @@ export function calculateLineTax(
       dpp_multiplier: 0,
       taxable_amount: 0,
       tax_amount: 0,
-      line_total: base,
+      line_total: toRupiah(base),
     }
   }
 
   const { rate, dpp_multiplier } = category
 
   if (profile.price_includes_tax) {
-    // The price the customer sees is final; the tax is extracted from it.
-    const divisor = 1 + rate * dpp_multiplier
-    const taxable = divisor === 0 ? 0 : base / divisor
+    // The price the customer sees is final, so the harga jual has to be
+    // recovered from it before anything else — that is all the division does.
+    const divisor = money(1).plus(money(rate).times(dpp_multiplier))
+    const hargaJual = divisor.isZero() ? ZERO : base.dividedBy(divisor)
+    // And then the same DPP as the exclusive branch takes. Dropping this step
+    // is what made an 11% scheme collect 12%.
+    const taxable = hargaJual.times(dpp_multiplier)
     return {
       id: line.id,
       tax_category_id: category.id,
       tax_rate: rate,
       dpp_multiplier,
+      // Both quantised from the unrounded DPP rather than from each other, so
+      // the stored `tax_amount` is the rate applied to the real base.
       taxable_amount: toRupiah(taxable),
-      tax_amount: toRupiah(taxable * rate),
+      tax_amount: toRupiah(taxable.times(rate)),
       // Unchanged: an inclusive price already contains its tax.
-      line_total: base,
+      line_total: toRupiah(base),
     }
   }
 
-  const taxable = base * dpp_multiplier
-  const tax = toRupiah(taxable * rate)
+  const taxable = base.times(dpp_multiplier)
+  const tax = toRupiah(taxable.times(rate))
   return {
     id: line.id,
     tax_category_id: category.id,
@@ -191,14 +217,17 @@ export function calculateLineTax(
     taxable_amount: toRupiah(taxable),
     tax_amount: tax,
     // Added on top.
-    line_total: base + tax,
+    line_total: toRupiah(base.plus(tax)),
   }
 }
 
-/** Rounds to the nearest multiple; `to` of 0 or 1 leaves the value alone. */
+/**
+ * Rounds to the nearest multiple; `to` of 0 or 1 leaves the value alone. The
+ * tax profile's name for `roundToMultiple` — `rounding_to` is the only thing
+ * that ever decides the multiple.
+ */
 export function roundTotal(total: number, to: number): number {
-  if (!Number.isFinite(to) || to <= 1) return toRupiah(total)
-  return Math.round(total / to) * to
+  return roundToMultiple(total, to)
 }
 
 /**
@@ -211,14 +240,9 @@ export function calculateOrderTax(
 ): TaxTotals {
   const calculated = lines.map((line) => calculateLineTax(profile, line))
 
-  let taxableTotal = 0
-  let taxTotal = 0
-  let totalBeforeRounding = 0
-  for (const line of calculated) {
-    taxableTotal += line.taxable_amount
-    taxTotal += line.tax_amount
-    totalBeforeRounding += line.line_total
-  }
+  const taxableTotal = sumRupiah(calculated.map((line) => line.taxable_amount))
+  const taxTotal = sumRupiah(calculated.map((line) => line.tax_amount))
+  const totalBeforeRounding = sumRupiah(calculated.map((line) => line.line_total))
 
   const grandTotal = roundTotal(totalBeforeRounding, profile.rounding_to)
 
@@ -252,19 +276,20 @@ export function allocateOrderDiscount(
   lineNets: number[],
   orderDiscount: number,
 ): number[] {
-  const total = lineNets.reduce((sum, net) => sum + net, 0)
-  if (orderDiscount <= 0 || total <= 0) return lineNets.map(() => 0)
+  const total = sum(lineNets)
+  if (orderDiscount <= 0 || total.lessThanOrEqualTo(0)) return lineNets.map(() => 0)
 
-  // Never give away more than the lines are worth.
-  const capped = Math.min(orderDiscount, total)
+  // Never give away more than the lines are worth. Quantised here, so the
+  // shares below can add up to it exactly.
+  const capped = toRupiah(clampMoney(orderDiscount, 0, total))
 
-  const exact = lineNets.map((net) => (net * capped) / total)
-  const shares = exact.map((share) => Math.floor(share))
-  let remainder = capped - shares.reduce((sum, share) => sum + share, 0)
+  const exact = lineNets.map((net) => money(net).times(capped).dividedBy(total))
+  const shares = exact.map((share) => share.floor().toNumber())
+  let remainder = capped - shares.reduce((running, share) => running + share, 0)
 
   const order = exact
-    .map((share, index) => ({ index, fraction: share - Math.floor(share) }))
-    .sort((a, b) => b.fraction - a.fraction)
+    .map((share, index) => ({ index, fraction: share.minus(share.floor()) }))
+    .sort((a, b) => b.fraction.comparedTo(a.fraction))
 
   for (const { index } of order) {
     if (remainder <= 0) break

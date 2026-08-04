@@ -1,5 +1,9 @@
-/** `kg` items are weighed, so their quantity may be fractional. */
-export type Unit = 'pcs' | 'kg';
+/**
+ * Dummy catalogue. Only data lives here: `Unit`, how a quantity is written and
+ * how rupiah is formatted are engine concerns and come from `@backsite/shared`,
+ * because the backend renders the same figures on a receipt.
+ */
+import type { Unit } from '@backsite/shared';
 
 export type ProductCategory =
   | 'Sembako'
@@ -53,22 +57,3 @@ export const PRODUCTS: Product[] = [
   { id: 'p-19', name: 'Pasta Gigi Pepsodent 190g', category: 'Kebersihan', unit: 'pcs', price: 17000, stock: 0, barcode: '8991002101019' },
   { id: 'p-20', name: 'Gas LPG 3kg', category: 'Lainnya', unit: 'pcs', price: 22000, stock: 8, barcode: '8991002101020' },
 ];
-
-/** Intl is not guaranteed on every Hermes build, so format manually. */
-export function formatRupiah(value: number): string {
-  const rounded = Math.round(value);
-  const sign = rounded < 0 ? '-' : '';
-  const digits = Math.abs(rounded).toString();
-  return `${sign}Rp${digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
-}
-
-/** Weighed goods show up to 3 decimals with an id-ID comma; pcs stay integer. */
-export function formatQty(qty: number, unit: Unit): string {
-  if (unit === 'pcs') return String(Math.round(qty));
-  return String(Number(qty.toFixed(3))).replace('.', ',');
-}
-
-/** Weighed goods step by 0.25 kg, discrete goods by 1. */
-export function stepFor(unit: Unit): number {
-  return unit === 'kg' ? 0.25 : 1;
-}

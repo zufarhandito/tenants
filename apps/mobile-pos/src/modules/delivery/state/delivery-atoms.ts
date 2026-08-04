@@ -10,6 +10,12 @@
  * `orderLinesAtom` is one cashier's basket at the counter, a different
  * transaction from anything in this queue.
  */
+import {
+  calculateSalesOrder,
+  totalsOf,
+  type CalculatedSalesOrder,
+  type SalesOrderTotals,
+} from '@backsite/shared';
 import { atom, type Getter, type Setter } from 'jotai';
 import { atomFamily, selectAtom } from 'jotai/utils';
 
@@ -19,12 +25,6 @@ import { DELIVERIES, type DeliveryOrder } from '@/data/deliveries';
 import { PRODUCTS } from '@/data/products';
 import { TAX_PROFILE } from '@/data/tax';
 import { removeLine, sameIds, setLineQty } from '@/modules/order/utils/order-utils';
-import {
-  calculateSalesOrder,
-  totalsOf,
-  type CalculatedSalesOrder,
-  type SalesOrderTotals,
-} from '@/modules/order/utils/sales-order';
 import {
   acceptBlockers,
   applyAction,

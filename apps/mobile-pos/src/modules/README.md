@@ -15,10 +15,11 @@ src/modules/<module>/
 Rules of thumb:
 
 - **utils** holds the rules and never imports React or jotai, so it is testable
-  on its own. Derived numbers (totals, discounts, filtering) live here. Split it
-  into more than one file when the rules divide cleanly: `order/` keeps basket
-  editing in `order-utils.ts` and every money rule in `sales-order.ts`, whose
-  `calculateSalesOrder(order)` is the only place a total is decided.
+  on its own. Derived numbers (filtering, queue ordering, basket editing) live
+  here. **Money does not**: every total is decided by `calculateSalesOrder` in
+  `@backsite/shared`, because the backend re-runs the same function to validate
+  a payment. A module's `utils/` shapes the input and renders the output; it
+  never does arithmetic on rupiah. See "Money" below.
 - **state** holds base atoms (`atom<T>(initial)`), derived read atoms
   (`atom((get) => ...)`), and write-only action atoms
   (`atom(null, (get, set, ...args) => ...)`). Actions delegate to utils rather
@@ -33,11 +34,10 @@ Rules of thumb:
   are all recomputed by a derived atom, so a keystroke updates the summary with
   no Calculate button and nothing to keep in sync.
 - **A module may reuse another module's `utils/` and its props-driven
-  components — never its atoms.** `delivery/` prices its orders with `order/`'s
-  `calculateSalesOrder` and renders them with `SalesOrderLineRow` and
-  `SalesOrderSummary`, but `orderLinesAtom` is one cashier's basket at the
-  counter and has nothing to do with the delivery queue. Pure logic is shared;
-  state is not.
+  components — never its atoms.** `delivery/` renders its orders with `order/`'s
+  `SalesOrderLineRow` and `SalesOrderSummary`, but `orderLinesAtom` is one
+  cashier's basket at the counter and has nothing to do with the delivery queue.
+  Pure logic is shared; state is not.
 - Two kinds of state stay in `useState` on purpose: measured layout (a view's
   own `onLayout` width) and dialog draft input that is discarded on cancel.
   Neither is shared, and an atom would leak them across screens.
@@ -85,14 +85,41 @@ A zone tariff decides `deliveryFee` before the engine sees it; an ongkir
 voucher or a service charge becomes another stage in `ORDER_STAGES`, and the
 shared summary renders it without being edited.
 
-## Tax
+## Money
 
-The VAT rules live in `@backsite/shared` (`packages/shared/src/tax.ts`), not
-here, because the backend has to run the identical calculation at checkout. The
-cashier screen computes **only to preview**; when the API exists, the backend
-recomputes from its own prices and freezes `tax_rate`, `dpp_multiplier`,
-`taxable_amount` and `tax_amount` onto each `order_items` row.
-`toOrderItemTaxSnapshot()` returns exactly those columns.
+**No file in `src/` does arithmetic on rupiah.** The whole engine lives in
+`@backsite/shared`, because this app is not the only thing that has to arrive at
+the total:
+
+```
+packages/shared/src/
+  money.ts        Decimal arithmetic — the only place money is rounded
+  units.ts        Unit, stepFor, roundQty, formatQty
+  tax.ts          VAT (PPN)
+  sales-order.ts  calculateSalesOrder — the pipeline above
+```
+
+The cashier screen runs it to **preview**. The backend runs the identical
+function from its own prices when the payment arrives, and rejects a total that
+does not match. That is the whole reason it is not in this app: an engine here
+and a second one on the server would eventually disagree, and the customer would
+be the one to find out.
+
+Two consequences for anything written here:
+
+- **Import the engine, never re-derive it.** A screen that needs a subtotal reads
+  it off `calculateSalesOrder`'s result. `formatRupiah` and `formatQty` come from
+  the same package so the phone and the receipt say the same words.
+- **`Math.round` on money is a bug.** The arithmetic is decimal.js: rates like
+  12% and 11/12, and any percentage discount, are fractions that binary floats
+  cannot hold. `33.3%` of Rp7.500 is Rp2.498 through `toRupiah` and Rp2.497
+  through `Math.round`, and the rupiah that goes missing there is one the
+  backend would refuse the payment over. `money.ts` documents where the
+  Decimal-to-integer boundary sits.
+
+At checkout the backend freezes `tax_rate`, `dpp_multiplier`, `taxable_amount`
+and `tax_amount` onto each `order_items` row; `toOrderItemTaxSnapshot()` returns
+exactly those columns.
 
 Things that are easy to get wrong and are therefore settled in one place:
 
@@ -108,6 +135,19 @@ Things that are easy to get wrong and are therefore settled in one place:
   the exact shapes the API will return.
 - A line with no tax category (`null`) is untaxed — staples, fresh produce —
   which is a different thing from a zero rate.
+- **`dpp_multiplier` applies on both sides.** PMK 131/2024 keeps the tariff at
+  12% and shrinks the base instead: DPP nilai lain = 11/12 × harga jual, so an
+  effective 11% is collected. An inclusive price therefore takes two steps —
+  recover the harga jual (÷ 1,11), *then* take the DPP (× 11/12). Skipping the
+  second step collects 12% and files the harga jual under `taxable_amount`,
+  which is the column for the DPP. It was wrong that way until it was fixed;
+  `tax.test.ts` round-trips both branches against each other to keep it fixed.
+
+The engine is tested — `bun --filter '@backsite/shared' test`. A change to any
+money rule should be made there first, with the test that pins it.
+
+`packages/shared/docs/ppn.md` is the long form of every rule above, in
+Indonesian, written to be learned from rather than referred to.
 
 The web POS (`apps/frontend-pos`) follows the same layout under its own
 `src/modules/`.

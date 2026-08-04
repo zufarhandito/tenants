@@ -43,8 +43,16 @@ package points at `./src/index.ts` through its `exports` field). Removing any of
 those three breaks the bundle while `tsc` still passes, so verify with
 `bunx expo export --platform android`, not just `bun run typecheck`.
 
-Money rules that the backend must also enforce — VAT above all — belong in that
-package, not in a module here. See `src/modules/README.md`.
+**The whole sales order engine lives there** — `money.ts`, `units.ts`, `tax.ts`
+and `sales-order.ts` — because the backend re-runs `calculateSalesOrder` against
+its own prices to validate a payment. Nothing in `src/` may do arithmetic on
+rupiah, and `Math.round` on money is a bug: the engine is decimal.js. See
+`src/modules/README.md`.
+
+`decimal.js` is the shared package's own dependency and reaches the bundle
+through the workspace, so it is resolved by the `nodeModulesPaths` entry for the
+root `node_modules` rather than by anything in this app's `package.json`. That is
+another thing `bunx expo export --platform android` catches and `tsc` does not.
 
 # UI
 

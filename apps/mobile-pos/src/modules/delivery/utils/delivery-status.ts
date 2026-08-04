@@ -7,8 +7,9 @@
  * decides what is allowed and what the order looks like afterwards, and the
  * atoms just apply the result.
  */
+import type { CalculatedSalesOrder } from '@backsite/shared';
+
 import type { DeliveryOrder, DeliveryStatus } from '@/data/deliveries';
-import type { CalculatedSalesOrder } from '@/modules/order/utils/sales-order';
 import type { StockShortage } from './delivery-utils';
 
 export type DeliveryActionKind =

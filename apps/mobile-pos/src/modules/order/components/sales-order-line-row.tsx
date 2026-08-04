@@ -1,3 +1,10 @@
+import {
+  describeDiscount,
+  formatQty,
+  formatRupiah,
+  stepFor,
+  type CalculatedSalesOrderItem,
+} from '@backsite/shared';
 import { Minus, Plus, X } from 'lucide-react-native';
 import { memo } from 'react';
 import { View } from 'react-native';
@@ -5,8 +12,6 @@ import { View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
-import { formatQty, formatRupiah, stepFor } from '@/data/products';
-import { describeDiscount, type CalculatedSalesOrderItem } from '../utils/sales-order';
 
 type SalesOrderLineRowProps = {
   line: CalculatedSalesOrderItem;

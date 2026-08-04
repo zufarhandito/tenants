@@ -5,10 +5,19 @@
  */
 
 /**
- * VAT calculation. Preview and checkout must both go through this — the
- * formulas live in exactly one place.
+ * The transaction engine. The cashier app prices a basket with it and the
+ * backend re-runs it to validate the payment, so a total can only ever be
+ * decided in one place.
+ *
+ *   money.ts        Decimal arithmetic — the only place money is rounded
+ *   units.ts        quantities: `kg` is fractional, `pcs` is not
+ *   tax.ts          VAT (PPN), the rules a regulator owns
+ *   sales-order.ts  the pipeline: discounts, tax, ongkir, cash rounding
  */
+export * from './money'
+export * from './sales-order'
 export * from './tax'
+export * from './units'
 
 export type UserRole = 'admin' | 'member'
 

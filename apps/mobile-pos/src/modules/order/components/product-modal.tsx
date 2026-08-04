@@ -1,9 +1,17 @@
+import {
+  calculateSalesOrderItem,
+  DISCOUNT_TYPES,
+  formatRupiah,
+  roundQty,
+  stepFor,
+  type Discount,
+  type DiscountType,
+} from '@backsite/shared';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Minus, Plus, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { formatRupiah, stepFor } from '@/data/products';
 import {
   closeDetailAtom,
   detailLineAtom,
@@ -14,15 +22,8 @@ import {
   draftFromLine,
   draftFromProduct,
   lineFromProduct,
-  roundQty,
   type LineDraft,
 } from '../utils/order-utils';
-import {
-  calculateSalesOrderItem,
-  DISCOUNT_TYPES,
-  type Discount,
-  type DiscountType,
-} from '../utils/sales-order';
 
 /**
  * This dialog is deliberately styled with inline styles rather than className.

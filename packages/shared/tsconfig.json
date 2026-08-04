@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The base config sets `types: []`; the `*.test.ts` files next to the
+    // source need `bun:test`, so this package opts the Bun types back in.
+    "types": ["bun"]
+  },
   "include": ["src"]
 }

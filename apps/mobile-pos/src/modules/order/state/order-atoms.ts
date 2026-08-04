@@ -11,7 +11,16 @@
 import { atom } from 'jotai';
 import { atomFamily, selectAtom } from 'jotai/utils';
 
-import type { TaxProfile } from '@backsite/shared';
+import {
+  calculateSalesOrder,
+  calculateSalesOrderItem,
+  totalsOf,
+  type Discount,
+  type SalesOrder,
+  type SalesOrderItem,
+  type SalesOrderTotals,
+  type TaxProfile,
+} from '@backsite/shared';
 
 import { CATEGORIES, PRODUCTS, type Product } from '@/data/products';
 import { TAX_PROFILE } from '@/data/tax';
@@ -28,15 +37,6 @@ import {
   type LineDraft,
   type OrderFilter,
 } from '../utils/order-utils';
-import {
-  calculateSalesOrder,
-  calculateSalesOrderItem,
-  totalsOf,
-  type Discount,
-  type SalesOrder,
-  type SalesOrderItem,
-  type SalesOrderTotals,
-} from '../utils/sales-order';
 
 /** Chip row above the grid: "Semua" first, then every category. */
 export const ORDER_FILTERS: OrderFilter[] = ['Semua', ...CATEGORIES];

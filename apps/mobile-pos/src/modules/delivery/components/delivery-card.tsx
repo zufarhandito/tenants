@@ -1,10 +1,10 @@
+import { formatRupiah } from '@backsite/shared';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { memo } from 'react';
 import { View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
-import { formatRupiah } from '@/data/products';
 import {
   deliveryAtomFamily,
   deliveryGrandTotalAtomFamily,

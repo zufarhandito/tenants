@@ -6,11 +6,10 @@
  * decided here at all — `toSalesOrder` hands the order to the same
  * `calculateSalesOrder` the cashier's basket uses.
  */
-import type { TaxProfile } from '@backsite/shared';
+import type { SalesOrder, SalesOrderItem, TaxProfile } from '@backsite/shared';
 
 import type { DeliveryOrder, DeliveryStatus } from '@/data/deliveries';
 import type { Product } from '@/data/products';
-import type { SalesOrder, SalesOrderItem } from '@/modules/order/utils/sales-order';
 
 /** Status chip row above the queue: "Semua" first, then every status. */
 export type DeliveryFilter = DeliveryStatus | 'ALL';

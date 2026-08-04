@@ -8,12 +8,43 @@ Bun workspace monorepo.
 │  ├─ backend-backsite/   # Hono API (runs on Bun) — exposes `AppType` for RPC
 │  └─ frontend-backsite/  # React 19 + Vite 8 + TanStack Router/Query/Table
 └─ packages/
-   └─ shared/             # shared domain types & helpers (@backsite/shared)
+   └─ shared/             # domain types + the sales order engine (@backsite/shared)
 ```
 
 End-to-end type safety: the frontend imports the backend's `AppType` and talks to
 it through [Hono RPC](https://hono.dev/docs/guides/rpc) (`hono/client`), so route
 paths and JSON payloads are fully typed.
+
+## Money
+
+Every rupiah a customer is charged is decided by `packages/shared/src/sales-order.ts`
+and nowhere else. The POS apps run it to show the cashier what the total will be;
+the backend runs the identical function against its own prices when the payment
+arrives and rejects anything that does not match. A second implementation would
+eventually disagree with the first, and the disagreement would reach a customer.
+
+The arithmetic is [decimal.js](https://mikemcl.github.io/decimal.js/), not binary
+floats — `packages/shared/src/money.ts` explains where the boundary sits and why
+`Math.round` on money is a bug rather than a shortcut.
+
+The engine is the only thing in the repo with tests, and it is the only thing
+that needs them badly enough to be worth the ceremony:
+
+```bash
+bun run test          # every workspace that has tests
+bun --filter '@backsite/shared' test
+```
+
+They cover each stage of the pipeline, one full transaction worked out by hand,
+and invariants over thousands of generated orders (every figure a whole rupiah,
+no discount exceeding its base, the same input always reaching the same total).
+Change a rule and the specific wrong number is what fails, not a vague total.
+
+**[`packages/shared/docs/ppn.md`](packages/shared/docs/ppn.md)** explains the VAT
+side in Indonesian: why the tariff stays 12% while the base shrinks to 11/12, the
+three amounts that are easy to confuse (harga jual, DPP, what the customer pays),
+and the bug that made an 11% scheme collect 12%. Read it before changing anything
+in `tax.ts`.
 
 ## Requirements
 

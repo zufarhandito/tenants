@@ -1,3 +1,4 @@
+import { formatQty, formatRupiah } from '@backsite/shared';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { memo } from 'react';
 import { View } from 'react-native';
@@ -5,7 +6,7 @@ import { View } from 'react-native';
 import { Badge, BadgeText } from '@/components/ui/badge';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
-import { formatQty, formatRupiah, type Product } from '@/data/products';
+import type { Product } from '@/data/products';
 import {
   lineQtyAtomFamily,
   openDetailAtom,
