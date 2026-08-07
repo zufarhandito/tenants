@@ -59,18 +59,27 @@ function CartSummary() {
 }
 
 /** Blocked while any line or the order discount is invalid. */
-function PayButton() {
+function PayButton({ onPay }: { onPay: () => void }) {
   const empty = useAtomValue(isOrderEmptyAtom);
   const valid = useAtomValue(isOrderValidAtom);
 
   return (
-    <Button size="lg" isDisabled={empty || !valid} className="mt-2 w-full">
+    <Button
+      size="lg"
+      isDisabled={empty || !valid}
+      onPress={onPay}
+      className="mt-2 w-full">
       <ButtonText>Bayar</ButtonText>
     </Button>
   );
 }
 
-export function CartPanel() {
+/**
+ * `onPay` arrives as a prop rather than the panel reaching for the payment
+ * module's atom: a module may reuse another's components, never its state —
+ * see `src/modules/README.md`. The screen owns the wiring between the two.
+ */
+export function CartPanel({ onPay }: { onPay: () => void }) {
   const lineIds = useAtomValue(orderLineIdsAtom);
   const empty = useAtomValue(isOrderEmptyAtom);
   const clearOrder = useSetAtom(clearOrderAtom);
@@ -127,7 +136,7 @@ export function CartPanel() {
 
       <View className="gap-2 p-4">
         <CartSummary />
-        <PayButton />
+        <PayButton onPay={onPay} />
       </View>
     </View>
   );
